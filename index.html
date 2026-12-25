@@ -1,0 +1,2759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neumorph Note Studio — Offline Visual Workspace</title>
+  <style>
+    :root {
+      /* DEFAULT: Light Neumorphic Theme */
+      --bg: #ECEFF1;
+      --bg-alt: #E4E8EC;
+      --shadow-dark: #C8D0D8;
+      --shadow-dark-soft: rgba(174, 182, 194, 0.52);
+      --shadow-light: #FFFFFF;
+      --ink: #2C323A;
+      --muted: #6E7781;
+      --border-soft: rgba(255, 255, 255, 0.72);
+      --grid-dot: rgba(110, 119, 129, 0.28);
+      --line-default: #2C323A;
+      --xhair-line: rgba(44, 50, 58, 0.24);
+      --xhair-ring: rgba(44, 50, 58, 0.75);
+      --xhair-label: #2C323A;
+      --xhair-label-bg: rgba(236, 239, 241, 0.9);
+      --hover-tint: rgba(255, 255, 255, 0.7);
+      --overlay-bg: rgba(236, 239, 241, 0.92);
+
+      --accent: #FF6B2B;
+      --accent-2: #F05A1E;
+      --accent-grad: linear-gradient(145deg, #FF8347, #F05A1E);
+      --accent-shadow: 0 5px 14px rgba(255, 107, 43, 0.35), 2px 2px 6px rgba(174, 182, 194, 0.45);
+      --raised: 7px 7px 16px var(--shadow-dark), -7px -7px 16px var(--shadow-light);
+      --raised-sm: 4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+      --inset: inset 4px 4px 9px var(--shadow-dark), inset -4px -4px 9px var(--shadow-light);
+      --inset-sm: inset 2.5px 2.5px 6px var(--shadow-dark), inset -2.5px -2.5px 6px var(--shadow-light);
+    }
+
+    html.dark {
+      /* Dark Neumorphic Theme */
+      --bg: #1A1D21;
+      --bg-alt: #16191D;
+      --shadow-dark: #101215;
+      --shadow-dark-soft: rgba(10, 12, 15, 0.78);
+      --shadow-light: #252930;
+      --ink: #ECEFF1;
+      --muted: #8E97A4;
+      --border-soft: rgba(255, 255, 255, 0.06);
+      --grid-dot: rgba(236, 239, 241, 0.14);
+      --line-default: #C5CBD3;
+      --xhair-line: rgba(236, 239, 241, 0.24);
+      --xhair-ring: rgba(236, 239, 241, 0.85);
+      --xhair-label: #ECEFF1;
+      --xhair-label-bg: rgba(26, 29, 33, 0.88);
+      --hover-tint: rgba(255, 255, 255, 0.08);
+      --overlay-bg: rgba(26, 29, 33, 0.94);
+
+      --accent-shadow: 0 5px 14px rgba(255, 107, 43, 0.35), 2px 2px 6px rgba(0, 0, 0, 0.35);
+      --raised: 7px 7px 16px #111316, -6px -6px 14px #242830;
+      --raised-sm: 4px 4px 10px #111316, -4px -4px 9px #242830;
+      --inset: inset 4px 4px 9px #111316, inset -3px -3px 7px #252932;
+      --inset-sm: inset 2.5px 2.5px 6px #111316, inset -2px -2px 5px #252932;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    /* Hide native cursor on canvas when crosshair active; keep normal cursor in text inputs */
+    body.xhair-active #viewport,
+    body.xhair-active #viewport .card:not(:focus-within) {
+      cursor: none !important;
+    }
+    body.xhair-active #viewport input,
+    body.xhair-active #viewport textarea,
+    body.xhair-active #viewport [contenteditable="true"]:focus {
+      cursor: text !important;
+    }
+
+    .neu-raised {
+      background: var(--bg);
+      box-shadow: var(--raised);
+      border: 1px solid var(--border-soft);
+      transition: background-color 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .neu-raised-sm {
+      background: var(--bg);
+      box-shadow: var(--raised-sm);
+      border: 1px solid var(--border-soft);
+      transition: background-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .neu-inset {
+      background: var(--bg-alt);
+      box-shadow: var(--inset);
+    }
+    .neu-inset-sm {
+      background: var(--bg-alt);
+      box-shadow: var(--inset-sm);
+    }
+
+    .neu-btn {
+      background: var(--bg);
+      box-shadow: var(--raised-sm);
+      border: 1px solid var(--border-soft);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font: inherit;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .neu-btn:hover { color: var(--accent); }
+    .neu-btn:active { box-shadow: var(--inset-sm); transform: scale(0.96); }
+    .neu-btn:disabled { opacity: 0.35; pointer-events: none; }
+    .neu-btn.active {
+      background: var(--accent-grad);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: var(--accent-shadow);
+    }
+
+    /* ============================================================
+       START MENU / BOARD HUB OVERLAY
+       ============================================================ */
+    #start-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--overlay-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    #start-menu.open {
+      display: flex;
+    }
+    .hub-shell {
+      width: 100%;
+      max-width: 980px;
+      max-height: 92vh;
+      border-radius: 30px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      overflow-y: auto;
+    }
+    .hub-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .hub-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .hub-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: var(--accent-grad);
+      color: #fff;
+      box-shadow: var(--accent-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .offline-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #10B981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.55);
+    }
+    .hub-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .hub-grid {
+      display: grid;
+      grid-template-columns: 1.7fr 1fr;
+      gap: 20px;
+    }
+    .hub-panel {
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hub-panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .board-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+    .board-tile {
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .board-tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+    .board-tile.current {
+      border: 1.5px solid var(--accent);
+    }
+    .board-tile-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .board-tile-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .board-tile-btns {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .mini-pill {
+      flex: 1;
+      height: 26px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: none;
+      background: var(--bg-alt);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: var(--raised-sm);
+      transition: color 0.14s;
+    }
+    .mini-pill:hover { color: var(--accent); }
+    .mini-pill.danger:hover { color: #F43F5E; }
+
+    .storage-bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .storage-bar-fill {
+      height: 100%;
+      background: var(--accent-grad);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .pref-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .seg-track {
+      display: flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .seg-btn {
+      flex: 1;
+      height: 28px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0 10px;
+      transition: all 0.16s ease;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active {
+      background: var(--accent-grad);
+      color: #fff;
+      box-shadow: var(--accent-shadow);
+    }
+
+    /* ============================================================
+       TOP HEADER BAR
+       ============================================================ */
+    #topbar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      height: 58px;
+      border-radius: 22px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 40;
+    }
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--accent-grad);
+      color: #fff;
+      box-shadow: var(--accent-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      border: none;
+    }
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crumb-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 10px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .crumb-btn:hover { color: var(--accent); background: var(--hover-tint); }
+    .crumb-btn.current { color: var(--ink); }
+
+    .search-well {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      height: 34px;
+      border-radius: 999px;
+      width: 165px;
+    }
+    .search-well input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      width: 100%;
+    }
+    .search-well input::placeholder { color: var(--muted); }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-track {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .toggle-knob {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--bg);
+      box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.25), -1px -1px 3px rgba(255, 255, 255, 0.45);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .toggle-wrap.on .toggle-track {
+      background: var(--accent-grad);
+      box-shadow: inset 2px 2px 5px rgba(150, 40, 8, 0.35), 0 3px 10px rgba(255, 107, 43, 0.3);
+    }
+    .toggle-wrap.on .toggle-knob { transform: translateX(20px); background: #fff; }
+    .toggle-wrap.on .toggle-label { color: var(--accent); }
+
+    /* Left Docked Toolbar */
+    #sidebar {
+      position: fixed;
+      top: 86px;
+      left: 16px;
+      bottom: 16px;
+      width: 68px;
+      border-radius: 26px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 40;
+      overflow-y: auto;
+    }
+    .rail-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+    }
+    .tool-slot {
+      width: 48px;
+      height: 46px;
+      border-radius: 14px;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--muted);
+      font-size: 9.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .tool-slot svg { width: 18px; height: 18px; }
+    .tool-slot:hover { color: var(--accent); }
+    .tool-slot.active {
+      background: var(--accent-grad);
+      color: #fff;
+      box-shadow: var(--accent-shadow);
+    }
+    .tool-slot.drag-over {
+      background: rgba(244, 63, 94, 0.18);
+      color: #F43F5E;
+      transform: scale(1.06);
+    }
+
+    /* Main Canvas */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background-color: var(--bg);
+      user-select: none;
+      cursor: default;
+      transition: background-color 0.22s ease;
+    }
+    #viewport.show-grid {
+      background-image: radial-gradient(var(--grid-dot) 1.3px, transparent 1.3px);
+      background-size: 28px 28px;
+    }
+    #viewport.pan-cursor { cursor: grab; }
+    #viewport.panning { cursor: grabbing !important; }
+    #viewport.line-mode { cursor: crosshair !important; }
+
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      width: 0;
+      height: 0;
+    }
+
+    #lines-svg {
+      position: absolute;
+      top: -50000px;
+      left: -50000px;
+      width: 100000px;
+      height: 100000px;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 4;
+    }
+    .line-hit { pointer-events: stroke; cursor: pointer; }
+    .bend-knob { pointer-events: all; cursor: grab; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.3)); }
+    .bend-knob:active { cursor: grabbing; }
+
+    .card {
+      position: absolute;
+      border-radius: 14px;
+      box-shadow: 6px 6px 14px var(--shadow-dark), -5px -5px 12px var(--shadow-light);
+      border: 1.5px solid var(--border-soft);
+      transition: box-shadow 0.14s ease, border-color 0.14s ease, opacity 0.2s ease;
+      z-index: 10;
+    }
+    .card.selected {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 2.5px rgba(255, 107, 43, 0.38), 8px 8px 20px var(--shadow-dark), -4px -4px 12px var(--shadow-light);
+      z-index: 22 !important;
+    }
+    .card.dimmed { opacity: 0.22; }
+    .card.sticker-card {
+      background: transparent !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
+    .card.sticker-card.selected {
+      border: 1.5px dashed var(--accent) !important;
+      box-shadow: none !important;
+      border-radius: 14px;
+    }
+    .card.column-card {
+      background: rgba(128, 138, 152, 0.08);
+      border: 1.5px dashed rgba(110, 119, 129, 0.42);
+      box-shadow: var(--inset);
+      border-radius: 20px;
+      z-index: 2;
+    }
+
+    [contenteditable="true"] {
+      outline: none;
+      cursor: text;
+      user-select: text;
+    }
+    [contenteditable="true"]:empty::before {
+      content: attr(data-placeholder);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .conn-dot {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #fff;
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 2px 6px rgba(255, 107, 43, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s, transform 0.14s;
+      cursor: crosshair;
+      z-index: 30;
+    }
+    .card:hover .conn-dot,
+    .card.selected .conn-dot { opacity: 1; pointer-events: auto; }
+    .conn-dot:hover { transform: scale(1.3); background: var(--accent); }
+    .conn-dot.top { top: -6px; left: 50%; margin-left: -6px; }
+    .conn-dot.bottom { bottom: -6px; left: 50%; margin-left: -6px; }
+    .conn-dot.left { left: -6px; top: 50%; margin-top: -6px; }
+    .conn-dot.right { right: -6px; top: 50%; margin-top: -6px; }
+
+    .resize-handle {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 14px;
+      height: 14px;
+      cursor: nwse-resize;
+      opacity: 0;
+      transition: opacity 0.12s;
+      z-index: 28;
+    }
+    .card:hover .resize-handle,
+    .card.selected .resize-handle { opacity: 1; }
+    .resize-handle::after {
+      content: '';
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      width: 7px;
+      height: 7px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      opacity: 0.45;
+      border-bottom-right-radius: 3px;
+    }
+
+    .todo-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.12);
+      box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-content: center;
+      transition: all 0.15s ease;
+    }
+    .todo-check:checked {
+      background: var(--accent-grad);
+      box-shadow: 0 2px 6px rgba(255, 107, 43, 0.45);
+    }
+    .todo-check:checked::after {
+      content: '✓';
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* Inspector Panel */
+    #inspector {
+      position: fixed;
+      top: 86px;
+      right: 16px;
+      width: 268px;
+      border-radius: 24px;
+      padding: 18px;
+      z-index: 45;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      max-height: calc(100vh - 170px);
+      overflow-y: auto;
+    }
+    #inspector.open { display: flex; }
+    .insp-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .insp-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .swatch-well {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .swatch-dot {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      transition: transform 0.12s;
+    }
+    .swatch-well:hover .swatch-dot { transform: scale(1.12); }
+
+    .neu-range {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg-alt);
+      box-shadow: var(--inset-sm);
+      outline: none;
+    }
+    .neu-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--accent-grad);
+      box-shadow: 0 2px 8px rgba(255, 107, 43, 0.45);
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    .neu-select {
+      width: 100%;
+      height: 36px;
+      border: none;
+      border-radius: 12px;
+      padding: 0 12px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      background-color: var(--bg-alt);
+      outline: none;
+      cursor: pointer;
+    }
+    .neu-select option { background-color: var(--bg); color: var(--ink); }
+
+    #zoom-widget {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      border-radius: 999px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 40;
+    }
+    .zoom-btn { width: 34px; height: 34px; border-radius: 999px; font-size: 18px; font-weight: 600; }
+    .zoom-readout {
+      min-width: 58px;
+      height: 32px;
+      border-radius: 999px;
+      border: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    #sticker-popover {
+      position: fixed;
+      left: 96px;
+      bottom: 90px;
+      width: 256px;
+      border-radius: 22px;
+      padding: 14px;
+      z-index: 55;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #sticker-popover.open { display: flex; }
+    .sticker-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .sticker-item {
+      height: 34px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      font-size: 20px;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.12s;
+    }
+    .sticker-item:hover { background: var(--hover-tint); transform: scale(1.18); }
+
+    #marquee {
+      position: fixed;
+      border: 1.5px solid var(--accent);
+      background: rgba(255, 107, 43, 0.12);
+      border-radius: 8px;
+      pointer-events: none;
+      z-index: 70;
+      display: none;
+    }
+
+    #line-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: var(--accent-grad);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--accent-shadow);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 55;
+    }
+    #line-banner.open { display: flex; }
+
+    #toast {
+      position: fixed;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      z-index: 150;
+      display: none;
+    }
+
+    #confirm-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 20, 28, 0.45);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 160;
+      padding: 16px;
+    }
+    #confirm-modal.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 24px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #shortcut-hint {
+      position: fixed;
+      left: 96px;
+      bottom: 18px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 30;
+      pointer-events: none;
+    }
+    #shortcut-hint strong { color: var(--ink); }
+
+    /* ============================================================
+       CUSTOM CROSSHAIR CURSOR OVERLAY (Item 17 Style)
+       ============================================================ */
+    #crosshair-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 120;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+    #crosshair-overlay.visible { opacity: 1; }
+    .xhair-h {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--xhair-line);
+      will-change: transform;
+      transform: translate3d(0, -100px, 0);
+    }
+    .xhair-v {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--xhair-line);
+      will-change: transform;
+      transform: translate3d(-100px, 0, 0);
+    }
+    #xhair-target {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 24px;
+      height: 24px;
+      margin-left: -12px;
+      margin-top: -12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--xhair-ring);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+      transition: width 0.14s ease, height 0.14s ease, margin 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+    #xhair-target.hovering {
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      border-color: var(--accent);
+      background: rgba(255, 107, 43, 0.08);
+    }
+    #xhair-target.pressing {
+      width: 18px;
+      height: 18px;
+      margin-left: -9px;
+      margin-top: -9px;
+      border-color: var(--accent);
+      background: rgba(255, 107, 43, 0.18);
+    }
+    #xhair-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(255, 107, 43, 0.65);
+    }
+    #xhair-readout {
+      position: fixed;
+      top: 0;
+      left: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--xhair-label);
+      background: var(--xhair-label-bg);
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border-soft);
+      white-space: nowrap;
+      will-change: transform;
+      transform: translate3d(-200px, -200px, 0);
+      backdrop-filter: blur(4px);
+    }
+    #xhair-readout .deg { color: var(--accent); margin-left: 5px; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(142, 151, 164, 0.35); border-radius: 99px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    @media (max-width: 900px) {
+      .hub-grid { grid-template-columns: 1fr; }
+      .search-well { display: none; }
+      #shortcut-hint { display: none; }
+    }
+  </style>
+</head>
+<body class="xhair-active">
+
+  <!-- ============================================================
+       NEUMORPHIC START MENU / BOARD HUB (Opens on Launch)
+       ============================================================ -->
+  <div id="start-menu" class="open">
+    <div class="hub-shell neu-raised">
+      <div class="hub-header">
+        <div class="hub-brand">
+          <div class="hub-logo">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+              <path stroke-linecap="round" d="M17.5 14v7M14 17.5h7"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">Neumorph Note Studio</h1>
+            <p style="font-size:12px;color:var(--muted);margin-top:2px;">Board Hub &amp; Visual Workspace</p>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="offline-badge neu-inset-sm">
+            <span class="offline-dot"></span>
+            <span>100% Offline • Local Storage</span>
+          </div>
+          <button id="menu-close-btn" class="neu-btn" style="width:36px;height:36px;border-radius:999px;font-size:15px;" title="Return to Board (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div class="hub-actions">
+        <button id="hub-new-board" class="neu-btn active" style="height:42px;padding:0 20px;border-radius:999px;font-size:13px;font-weight:700;gap:8px;">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+          New Blank Board
+        </button>
+        <button id="hub-continue-board" class="neu-btn" style="height:42px;padding:0 20px;border-radius:999px;font-size:13px;font-weight:700;gap:8px;">
+          Continue Current Board
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="hub-grid">
+        <!-- Saved Boards List -->
+        <div class="hub-panel neu-inset">
+          <div class="hub-panel-title">
+            <span>All Saved Boards</span>
+            <span id="hub-board-count" style="font-size:11px;color:var(--muted);font-family:ui-monospace,monospace;">1 board</span>
+          </div>
+          <div id="hub-board-list" class="board-list"></div>
+        </div>
+
+        <!-- Preferences & Local Storage Backup -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="hub-panel neu-raised-sm">
+            <div class="hub-panel-title"><span>Preferences</span></div>
+            <div class="pref-row">
+              <span>Theme</span>
+              <div class="seg-track neu-inset-sm" style="width:140px;">
+                <button id="pref-theme-light" class="seg-btn active">Light</button>
+                <button id="pref-theme-dark" class="seg-btn">Dark</button>
+              </div>
+            </div>
+            <div class="pref-row">
+              <span>Crosshair</span>
+              <div class="seg-track neu-inset-sm" style="width:140px;">
+                <button id="pref-xhair-on" class="seg-btn active">On</button>
+                <button id="pref-xhair-off" class="seg-btn">Off</button>
+              </div>
+            </div>
+            <div class="pref-row">
+              <span>Dot Grid</span>
+              <div class="seg-track neu-inset-sm" style="width:140px;">
+                <button id="pref-grid-on" class="seg-btn active">On</button>
+                <button id="pref-grid-off" class="seg-btn">Off</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hub-panel neu-raised-sm">
+            <div class="hub-panel-title">
+              <span>Local Storage &amp; Backup</span>
+              <span id="hub-storage-kb" style="font-size:11px;color:var(--accent);font-family:ui-monospace,monospace;">0.0 KB</span>
+            </div>
+            <div class="storage-bar-track neu-inset-sm">
+              <div id="hub-storage-bar" class="storage-bar-fill" style="width:4%;"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px;">
+              <button id="hub-export-json" class="neu-btn" style="height:36px;border-radius:12px;font-size:12px;font-weight:700;gap:6px;">
+                Export All Data (.json)
+              </button>
+              <label class="neu-btn" style="height:36px;border-radius:12px;font-size:12px;font-weight:700;gap:6px;">
+                Import Backup (.json)
+                <input id="hub-import-json" type="file" accept=".json,application/json" style="display:none;">
+              </label>
+              <button id="hub-reset-sample" class="neu-btn" style="height:34px;border-radius:12px;font-size:11.5px;font-weight:600;color:#F43F5E;">
+                Reset to Sample Storyboard
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER BAR -->
+  <header id="topbar" class="neu-raised">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+      <button id="btn-open-menu" class="neu-btn" style="height:36px;padding:0 13px;border-radius:999px;font-size:12.5px;font-weight:700;gap:7px;flex-shrink:0;" title="Open Board Hub / Start Menu">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10"/>
+        </svg>
+        <span>Menu</span>
+      </button>
+      <nav id="breadcrumbs" class="breadcrumbs"></nav>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:9px;flex-shrink:0;position:relative;">
+      <div class="search-well neu-inset-sm">
+        <svg width="14" height="14" fill="none" stroke="var(--muted)" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7"></circle><path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <input id="search-input" type="text" placeholder="Search notes...">
+      </div>
+
+      <button id="btn-undo" class="neu-btn" style="width:34px;height:34px;border-radius:999px;" title="Undo (Ctrl+Z)">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5"></path><path stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 010 11H11"></path>
+        </svg>
+      </button>
+      <button id="btn-redo" class="neu-btn" style="width:34px;height:34px;border-radius:999px;" title="Redo (Ctrl+Y)">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 14l5-5-5-5"></path><path stroke-linecap="round" stroke-linejoin="round" d="M20 9H9.5a5.5 5.5 0 000 11H13"></path>
+        </svg>
+      </button>
+
+      <button id="btn-xhair-toggle" class="neu-btn active" style="height:34px;padding:0 11px;border-radius:999px;font-size:11.5px;font-weight:700;gap:5px;" title="Toggle Crosshair Cursor (X)">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="7"></circle>
+          <path stroke-linecap="round" d="M12 2v4M12 18v4M2 12h4M18 12h4"></path>
+        </svg>
+        <span>Cross</span>
+      </button>
+
+      <button id="btn-theme" class="neu-btn" style="width:34px;height:34px;border-radius:999px;" title="Toggle Light / Dark Mode">
+        <svg id="icon-moon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+        </svg>
+        <svg id="icon-sun" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none;">
+          <circle cx="12" cy="12" r="4.5"></circle>
+          <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+        </svg>
+      </button>
+
+      <div id="grid-toggle" class="toggle-wrap on" title="Toggle Dot Grid">
+        <span class="toggle-label">Grid</span>
+        <div class="toggle-track neu-inset-sm">
+          <div class="toggle-knob"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- LEFT DOCKED VERTICAL TOOLBAR -->
+  <aside id="sidebar" class="neu-raised">
+    <div class="rail-group">
+      <button id="tool-select" class="tool-slot neu-inset-sm active" title="Select / Pan Tool (V)">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-6 2-3 6-5-17z"></path></svg>
+        <span>Select</span>
+      </button>
+      <button data-add="note" class="tool-slot neu-inset-sm" title="Add Note Card">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 10h16M4 14h10M4 18h14"></path></svg>
+        <span>Note</span>
+      </button>
+      <button data-add="todo" class="tool-slot neu-inset-sm" title="Add To-Do Checklist">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 11l3 3L22 4"></path><path stroke-linecap="round" d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
+        <span>To-Do</span>
+      </button>
+      <button id="tool-line" class="tool-slot neu-inset-sm" title="Connect Line Tool (L)">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 20L20 4"></path><path stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6"></path></svg>
+        <span>Line</span>
+      </button>
+      <button data-add="column" class="tool-slot neu-inset-sm" title="Add Column Container">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"></rect><path stroke-linecap="round" d="M9 8h6M9 12h6"></path></svg>
+        <span>Col</span>
+      </button>
+      <button data-add="board" class="tool-slot neu-inset-sm" title="Add Nested Sub-Board">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
+        <span>Board</span>
+      </button>
+      <label class="tool-slot neu-inset-sm" title="Upload Image from PC">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.5"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-5-5L5 20"></path></svg>
+        <span>Image</span>
+        <input id="sidebar-img-upload" type="file" accept="image/*" style="display:none;">
+      </label>
+      <button id="tool-sticker" class="tool-slot neu-inset-sm" title="Stickers / Emojis">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"></path></svg>
+        <span>Stick</span>
+      </button>
+      <button data-add="link" class="tool-slot neu-inset-sm" title="Add Link Bookmark">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"></path><path stroke-linecap="round" d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"></path></svg>
+        <span>Link</span>
+      </button>
+    </div>
+
+    <button id="tool-trash" class="tool-slot neu-inset-sm" title="Delete Selected (Del)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+      <span>Trash</span>
+    </button>
+  </aside>
+
+  <!-- STICKER PICKER POPOVER -->
+  <div id="sticker-popover" class="neu-raised">
+    <div class="insp-title">
+      <span>Stickers</span>
+      <button id="close-stickers" class="neu-btn" style="width:24px;height:24px;border-radius:999px;font-size:11px;">✕</button>
+    </div>
+    <div id="sticker-grid" class="sticker-grid"></div>
+  </div>
+
+  <!-- FLOATING CONTEXT INSPECTOR PANEL (Right Side) -->
+  <section id="inspector" class="neu-raised">
+    <div id="card-insp-body" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="insp-title">
+        <span id="insp-card-heading">Note Style</span>
+        <span id="insp-count-badge" style="font-size:11px;color:var(--accent);display:none;">2 selected</span>
+      </div>
+
+      <div>
+        <div class="insp-label"><span>Note Color</span></div>
+        <div class="swatch-grid">
+          <div class="swatch-well neu-inset-sm" data-bg="#FFD659" title="Warm Yellow"><div class="swatch-dot" style="background:#FFD659"></div></div>
+          <div class="swatch-well neu-inset-sm" data-bg="#5CE1C6" title="Teal Mint"><div class="swatch-dot" style="background:#5CE1C6"></div></div>
+          <div class="swatch-well neu-inset-sm" data-bg="#42B7F5" title="Sky Blue"><div class="swatch-dot" style="background:#42B7F5"></div></div>
+          <div class="swatch-well neu-inset-sm" data-bg="#FFFFFF" title="Pure White"><div class="swatch-dot" style="background:#FFFFFF"></div></div>
+          <div class="swatch-well neu-inset-sm" data-bg="#2A2F38" title="Slate Dark"><div class="swatch-dot" style="background:#2A2F38"></div></div>
+          <div class="swatch-well neu-inset-sm" data-bg="#FF7A7A" title="Coral Rose"><div class="swatch-dot" style="background:#FF7A7A"></div></div>
+          <div class="swatch-well neu-inset-sm" data-bg="#C49BFF" title="Lavender"><div class="swatch-dot" style="background:#C49BFF"></div></div>
+          <div class="swatch-well neu-inset-sm" data-bg="#FF6B2B" title="Warm Orange"><div class="swatch-dot" style="background:#FF6B2B"></div></div>
+          <div class="swatch-well neu-inset-sm" data-bg="#34D399" title="Emerald"><div class="swatch-dot" style="background:#34D399"></div></div>
+          <label class="swatch-well neu-inset-sm" title="Custom Color">
+            <div class="swatch-dot" style="background:conic-gradient(#FF6B2B,#FCD34D,#5EEAD4,#38BDF8,#C4B5FD,#FF6B2B)"></div>
+            <input id="insp-bg-custom" type="color" style="opacity:0;width:0;height:0;position:absolute;">
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <div class="insp-label"><span>Font Family</span></div>
+        <select id="insp-font" class="neu-select neu-inset-sm">
+          <option value="system-ui, -apple-system, sans-serif">System Sans</option>
+          <option value="Georgia, 'Times New Roman', serif">Serif (Georgia)</option>
+          <option value="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Monospace</option>
+          <option value="'Segoe Print', 'Comic Sans MS', cursive">Handwritten</option>
+        </select>
+      </div>
+
+      <div>
+        <div class="insp-label"><span>Font Size</span><span id="insp-size-label" style="color:var(--accent);">13px</span></div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button id="insp-size-dec" class="neu-btn" style="width:36px;height:36px;border-radius:999px;font-size:18px;font-weight:700;">−</button>
+          <div id="insp-size-val" class="neu-inset-sm" style="flex:1;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-family:ui-monospace,monospace;font-size:13px;font-weight:600;">13</div>
+          <button id="insp-size-inc" class="neu-btn" style="width:36px;height:36px;border-radius:999px;font-size:18px;font-weight:700;">+</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="insp-label"><span>Format &amp; Align</span></div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <button id="insp-bold" class="neu-btn" style="flex:1;height:32px;border-radius:10px;font-weight:700;">B</button>
+          <button id="insp-italic" class="neu-btn" style="flex:1;height:32px;border-radius:10px;font-style:italic;font-family:Georgia,serif;">I</button>
+          <label class="neu-btn" style="flex:1;height:32px;border-radius:10px;font-weight:700;gap:4px;" title="Text Color">
+            <span>A</span>
+            <input id="insp-fg-custom" type="color" style="opacity:0;width:0;height:0;position:absolute;">
+          </label>
+        </div>
+        <div class="seg-track neu-inset-sm">
+          <button data-align="left" class="seg-btn active">Left</button>
+          <button data-align="center" class="seg-btn">Center</button>
+          <button data-align="right" class="seg-btn">Right</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px;">
+        <button id="insp-duplicate" class="neu-btn" style="height:34px;border-radius:12px;font-size:12px;font-weight:600;">Duplicate</button>
+        <button id="insp-front" class="neu-btn" style="height:34px;border-radius:12px;font-size:12px;font-weight:600;">To Front</button>
+        <button id="insp-back" class="neu-btn" style="height:34px;border-radius:12px;font-size:12px;font-weight:600;">To Back</button>
+        <button id="insp-delete" class="neu-btn" style="height:34px;border-radius:12px;font-size:12px;font-weight:600;color:#F43F5E;">Delete</button>
+      </div>
+    </div>
+
+    <!-- LINE INSPECTOR CONTENT -->
+    <div id="line-insp-body" style="display:none;flex-direction:column;gap:14px;">
+      <div class="insp-title"><span>Connector Line</span></div>
+
+      <div>
+        <div class="insp-label"><span>Line Color</span></div>
+        <div class="swatch-grid" style="grid-template-columns:repeat(6,1fr);">
+          <div class="swatch-well neu-inset-sm" style="width:30px;height:30px;" data-lcolor="#2C323A"><div class="swatch-dot" style="background:#2C323A"></div></div>
+          <div class="swatch-well neu-inset-sm" style="width:30px;height:30px;" data-lcolor="#FF6B2B"><div class="swatch-dot" style="background:#FF6B2B"></div></div>
+          <div class="swatch-well neu-inset-sm" style="width:30px;height:30px;" data-lcolor="#0EA5E9"><div class="swatch-dot" style="background:#0EA5E9"></div></div>
+          <div class="swatch-well neu-inset-sm" style="width:30px;height:30px;" data-lcolor="#14B8A6"><div class="swatch-dot" style="background:#14B8A6"></div></div>
+          <div class="swatch-well neu-inset-sm" style="width:30px;height:30px;" data-lcolor="#F43F5E"><div class="swatch-dot" style="background:#F43F5E"></div></div>
+          <label class="swatch-well neu-inset-sm" style="width:30px;height:30px;" title="Custom">
+            <div class="swatch-dot" style="background:conic-gradient(#FF6B2B,#0EA5E9,#14B8A6,#F43F5E,#FF6B2B)"></div>
+            <input id="line-color-custom" type="color" style="opacity:0;width:0;height:0;position:absolute;">
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <div class="insp-label"><span>Line Style</span></div>
+        <div id="line-style-track" class="seg-track neu-inset-sm">
+          <button data-lstyle="solid" class="seg-btn active">Solid</button>
+          <button data-lstyle="dashed" class="seg-btn">Dashed</button>
+          <button data-lstyle="dotted" class="seg-btn">Dotted</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="insp-label"><span>Arrowhead</span></div>
+        <div id="line-arrow-track" class="seg-track neu-inset-sm">
+          <button data-larrow="end" class="seg-btn active">Arrow</button>
+          <button data-larrow="both" class="seg-btn">Both</button>
+          <button data-larrow="none" class="seg-btn">None</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="insp-label"><span>Curve Strength</span><span id="line-curve-val" style="color:var(--accent);">0</span></div>
+        <input id="line-curve-slider" type="range" min="-220" max="220" value="0" class="neu-range">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px;">
+        <button id="line-reset-curve" class="neu-btn" style="height:34px;border-radius:12px;font-size:12px;font-weight:600;">Reset Curve</button>
+        <button id="line-delete" class="neu-btn" style="height:34px;border-radius:12px;font-size:12px;font-weight:600;color:#F43F5E;">Delete Line</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INFINITE CANVAS VIEWPORT -->
+  <main id="viewport" class="show-grid">
+    <div id="world">
+      <svg id="lines-svg" viewBox="-50000 -50000 100000 100000">
+        <defs id="svg-defs"></defs>
+        <g id="lines-layer"></g>
+        <path id="temp-line" fill="none" stroke="#FF6B2B" stroke-width="2.5" stroke-dasharray="6 5" style="display:none;"></path>
+      </svg>
+      <div id="cards-layer"></div>
+    </div>
+  </main>
+
+  <!-- BOTTOM-RIGHT ZOOM WIDGET -->
+  <div id="zoom-widget" class="neu-raised">
+    <button id="btn-zoom-out" class="neu-btn zoom-btn" title="Zoom Out">−</button>
+    <button id="btn-zoom-reset" class="zoom-readout neu-inset-sm" title="Reset Zoom (100%)">90%</button>
+    <button id="btn-zoom-in" class="neu-btn zoom-btn" title="Zoom In">+</button>
+  </div>
+
+  <!-- SHORTCUT HINT -->
+  <div id="shortcut-hint" class="neu-raised-sm">
+    <span><strong>Right-drag</strong> Group Select</span>
+    <span><strong>Drag Knob</strong> Bend Curve</span>
+    <span><strong>Scroll</strong> Zoom</span>
+    <span><strong>X</strong> Crosshair</span>
+  </div>
+
+  <!-- LINE MODE BANNER -->
+  <div id="line-banner">
+    <span id="line-banner-text">Line Mode: Click a source card</span>
+    <button id="btn-exit-line" style="border:none;background:rgba(255,255,255,0.25);color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;">Esc</button>
+  </div>
+
+  <!-- MARQUEE SELECTION BOX -->
+  <div id="marquee"></div>
+
+  <!-- TOAST -->
+  <div id="toast" class="neu-raised-sm"></div>
+
+  <!-- CONFIRM / RENAME MODAL -->
+  <div id="confirm-modal">
+    <div class="modal-card neu-raised">
+      <h3 id="modal-title" style="font-size:16px;font-weight:700;">Confirm Action</h3>
+      <p id="modal-desc" style="font-size:12.5px;color:var(--muted);line-height:1.5;">Are you sure?</p>
+      <input id="modal-input" type="text" class="neu-inset-sm" style="display:none;width:100%;height:38px;border:none;border-radius:12px;padding:0 12px;font:inherit;font-size:13px;color:var(--ink);outline:none;" />
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
+        <button id="modal-cancel" class="neu-btn" style="height:36px;padding:0 16px;border-radius:999px;font-size:12.5px;font-weight:600;">Cancel</button>
+        <button id="modal-confirm" class="neu-btn active" style="height:36px;padding:0 18px;border-radius:999px;font-size:12.5px;font-weight:600;">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM CROSSHAIR CURSOR OVERLAY -->
+  <div id="crosshair-overlay">
+    <div class="xhair-h" id="xhair-h"></div>
+    <div class="xhair-v" id="xhair-v"></div>
+    <div id="xhair-target">
+      <div id="xhair-dot"></div>
+    </div>
+    <div id="xhair-readout">
+      <span id="xhair-coords">000, 000</span><span class="deg" id="xhair-deg">000°</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'neumorph_note_studio_offline_v1';
+      const STICKERS = ['⭐','🔥','💡','❤️','🎯','📌','✨','🚀','⚠️','✅','❌','💬','👀','🧠','🎨','📝','🏆','⏰','🎵','🌈','😎','🤯','🐶','👑'];
+
+      const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const pad3 = (n) => String(Math.round(Math.abs(n)) % 1000).padStart(3, '0');
+      const nowIso = () => new Date().toISOString();
+
+      function escapeHtml(s = '') {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function formatDate(iso) {
+        if (!iso) return 'Just now';
+        try {
+          const d = new Date(iso);
+          return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        } catch (e) {
+          return 'Recent';
+        }
+      }
+
+      function toast(msg, ms = 1800) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { el.style.display = 'none'; }, ms);
+      }
+
+      // Reusable Modal (Confirm or Rename Input)
+      let modalCallback = null;
+      const modalInput = document.getElementById('modal-input');
+      function openConfirm(title, desc, onConfirm) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-desc').textContent = desc;
+        modalInput.style.display = 'none';
+        modalCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.add('open');
+      }
+      function openPrompt(title, desc, defaultVal, onConfirm) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-desc').textContent = desc;
+        modalInput.style.display = 'block';
+        modalInput.value = defaultVal || '';
+        modalCallback = () => onConfirm(modalInput.value.trim());
+        document.getElementById('confirm-modal').classList.add('open');
+        setTimeout(() => { modalInput.focus(); modalInput.select(); }, 40);
+      }
+      document.getElementById('modal-cancel').onclick = () => {
+        document.getElementById('confirm-modal').classList.remove('open');
+        modalCallback = null;
+      };
+      document.getElementById('modal-confirm').onclick = () => {
+        document.getElementById('confirm-modal').classList.remove('open');
+        if (modalCallback) modalCallback();
+        modalCallback = null;
+      };
+      modalInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('modal-confirm').click();
+      });
+
+      // Default Workspace: LIGHT NEUMORPHISM (darkMode: false)
+      function createDemoWorkspace() {
+        const ts = nowIso();
+        return {
+          rootBoardId: 'home',
+          darkMode: false,
+          crosshair: true,
+          showGrid: true,
+          boards: {
+            home: {
+              id: 'home',
+              title: 'Home Storyboard',
+              parentId: null,
+              updatedAt: ts,
+              panX: 115,
+              panY: 96,
+              zoom: 0.9,
+              cards: [
+                { id: 'n1', type: 'note', x: 350, y: 12, w: 155, h: 62, text: 'A Boy and a girl', bg: '#FFD659', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: true, italic: false, align: 'left', z: 1 },
+                { id: 'n2', type: 'note', x: 300, y: 108, w: 230, h: 82, text: 'Used to live in the same village\n(very poor)', bg: '#FFD659', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 2 },
+                { id: 'n3', type: 'note', x: 585, y: 78, w: 285, h: 112, text: 'Found a Dog(mother) in the rain\n\nBut, pregnant and old, so died after giving birth to 2 Puppies (1 male, 1 Female)', bg: '#5CE1C6', color: '#1F2937', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 3 },
+                { id: 'n4', type: 'note', x: 925, y: 116, w: 270, h: 66, text: 'Boy kept the male , and girl kept the Female', bg: '#5CE1C6', color: '#1F2937', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 4 },
+                { id: 'n5', type: 'note', x: 345, y: 232, w: 295, h: 90, text: 'Boy thought that village is useless, lets go to city with dads friend.', bg: '#FFD659', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 5 },
+                { id: 'n6', type: 'note', x: 18, y: 268, w: 220, h: 64, text: 'Sells the dog to dads friend', bg: '#42B7F5', color: '#0F172A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 6 },
+                { id: 'n7', type: 'note', x: 0, y: 368, w: 290, h: 112, text: 'Finds a girlfriend that uses him as a bait to claim him for an offense of drug dealing by her original boyfriend.', bg: '#42B7F5', color: '#0F172A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 7 },
+                { id: 'n8', type: 'note', x: 460, y: 372, w: 225, h: 88, text: 'At first great life , but soon crime , loans and then fired!!!!', bg: '#FFD659', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 8 },
+                { id: 'n9', type: 'note', x: 495, y: 508, w: 155, h: 84, text: 'No proper place , food', bg: '#FFD659', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 9 },
+                { id: 'n10', type: 'note', x: 775, y: 378, w: 290, h: 88, text: 'Given by one of the courier guy who used to visit him often from the village', bg: '#FFFFFF', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 10 },
+                { id: 'n11', type: 'note', x: 790, y: 534, w: 285, h: 64, text: 'One day receives a note from his village,', bg: '#FFD659', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 11 },
+                { id: 'n12', type: 'note', x: 790, y: 642, w: 195, h: 86, text: 'what was in the note?.....Secret', bg: '#FFD659', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: true, italic: false, align: 'left', z: 12 }
+              ],
+              lines: [
+                { id: 'l1', from: 'n1', to: 'n2', color: '#2C323A', style: 'solid', width: 2, arrows: 'end', bend: { dx: -10, dy: 0 } },
+                { id: 'l2', from: 'n2', to: 'n3', color: '#2C323A', style: 'solid', width: 2, arrows: 'end', bend: { dx: 0, dy: -16 } },
+                { id: 'l3', from: 'n3', to: 'n4', color: '#14B8A6', style: 'solid', width: 2, arrows: 'end', bend: { dx: 110, dy: -120 } },
+                { id: 'l4', from: 'n2', to: 'n5', color: '#2C323A', style: 'solid', width: 2, arrows: 'end', bend: { dx: 14, dy: 0 } },
+                { id: 'l5', from: 'n5', to: 'n6', color: '#0EA5E9', style: 'solid', width: 2, arrows: 'end', bend: { dx: 0, dy: -26 } },
+                { id: 'l6', from: 'n6', to: 'n7', color: '#0EA5E9', style: 'solid', width: 2, arrows: 'end', bend: { dx: 0, dy: 0 } },
+                { id: 'l7', from: 'n5', to: 'n8', color: '#2C323A', style: 'solid', width: 2, arrows: 'end', bend: { dx: -12, dy: 0 } },
+                { id: 'l8', from: 'n8', to: 'n9', color: '#2C323A', style: 'solid', width: 2, arrows: 'end', bend: { dx: 0, dy: 0 } },
+                { id: 'l9', from: 'n9', to: 'n11', color: '#2C323A', style: 'solid', width: 2, arrows: 'end', bend: { dx: 0, dy: 0 } },
+                { id: 'l10', from: 'n11', to: 'n10', color: '#FF6B2B', style: 'dashed', width: 2, arrows: 'end', bend: { dx: -28, dy: -12 } },
+                { id: 'l11', from: 'n11', to: 'n12', color: '#2C323A', style: 'solid', width: 2, arrows: 'end', bend: { dx: 24, dy: 0 } }
+              ]
+            }
+          }
+        };
+      }
+
+      // --- State ---
+      let workspace = loadWorkspace();
+      let currentBoardId = workspace.rootBoardId;
+      let selectedIds = new Set();
+      let selectedLineId = null;
+      let lineMode = false;
+      let lineSourceId = null;
+      let spaceHeld = false;
+      let searchTerm = '';
+      let undoStack = [];
+      let redoStack = [];
+
+      let isPanning = false;
+      let panStart = null;
+      let groupDrag = null;
+      let resizeDrag = null;
+      let marqueeStart = null;
+      let bendDrag = null;
+      let dotDrag = null;
+
+      let lastX = window.innerWidth / 2;
+      let lastY = window.innerHeight / 2;
+      let currentAngle = 0;
+
+      // DOM References
+      const startMenu = document.getElementById('start-menu');
+      const viewport = document.getElementById('viewport');
+      const world = document.getElementById('world');
+      const cardsLayer = document.getElementById('cards-layer');
+      const linesLayer = document.getElementById('lines-layer');
+      const svgDefs = document.getElementById('svg-defs');
+      const tempLine = document.getElementById('temp-line');
+      const marqueeEl = document.getElementById('marquee');
+      const inspector = document.getElementById('inspector');
+      const cardInspBody = document.getElementById('card-insp-body');
+      const lineInspBody = document.getElementById('line-insp-body');
+      const breadcrumbsEl = document.getElementById('breadcrumbs');
+      const gridToggle = document.getElementById('grid-toggle');
+      const trashBtn = document.getElementById('tool-trash');
+
+      const xhairOverlay = document.getElementById('crosshair-overlay');
+      const xhairH = document.getElementById('xhair-h');
+      const xhairV = document.getElementById('xhair-v');
+      const xhairTarget = document.getElementById('xhair-target');
+      const xhairReadout = document.getElementById('xhair-readout');
+      const xhairCoords = document.getElementById('xhair-coords');
+      const xhairDeg = document.getElementById('xhair-deg');
+      const btnXhairToggle = document.getElementById('btn-xhair-toggle');
+
+      function getBoard() {
+        return workspace.boards[currentBoardId] || workspace.boards[workspace.rootBoardId];
+      }
+
+      function touchBoard(b = getBoard()) {
+        if (b) b.updatedAt = nowIso();
+      }
+
+      function loadWorkspace() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.boards && parsed.rootBoardId) return parsed;
+          }
+        } catch (e) {}
+        return createDemoWorkspace();
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
+          updateStorageMeter();
+        } catch (e) {
+          toast('Local storage full — export JSON backup');
+        }
+      }
+
+      function updateStorageMeter() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || '';
+          const kb = (raw.length / 1024).toFixed(1);
+          document.getElementById('hub-storage-kb').textContent = `${kb} KB`;
+          const pct = Math.min(100, Math.max(3, (raw.length / (5 * 1024 * 1024)) * 100));
+          document.getElementById('hub-storage-bar').style.width = `${pct}%`;
+        } catch (e) {}
+      }
+
+      function applyTheme() {
+        const isDark = !!workspace.darkMode;
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('icon-moon').style.display = isDark ? 'none' : 'block';
+        document.getElementById('icon-sun').style.display = isDark ? 'block' : 'none';
+        document.getElementById('pref-theme-light').classList.toggle('active', !isDark);
+        document.getElementById('pref-theme-dark').classList.toggle('active', isDark);
+      }
+
+      function applyCrosshairState() {
+        const on = workspace.crosshair !== false;
+        document.body.classList.toggle('xhair-active', on);
+        btnXhairToggle.classList.toggle('active', on);
+        document.getElementById('pref-xhair-on').classList.toggle('active', on);
+        document.getElementById('pref-xhair-off').classList.toggle('active', !on);
+        if (!on) xhairOverlay.classList.remove('visible');
+      }
+
+      function applyGridState() {
+        const on = workspace.showGrid !== false;
+        viewport.classList.toggle('show-grid', on);
+        gridToggle.classList.toggle('on', on);
+        document.getElementById('pref-grid-on').classList.toggle('active', on);
+        document.getElementById('pref-grid-off').classList.toggle('active', !on);
+      }
+
+      // ============================================================
+      // START MENU / BOARD HUB RENDER & ACTIONS
+      // ============================================================
+      function openStartMenu() {
+        renderStartMenu();
+        startMenu.classList.add('open');
+        xhairOverlay.classList.remove('visible');
+      }
+
+      function closeStartMenu() {
+        startMenu.classList.remove('open');
+      }
+
+      function renderStartMenu() {
+        updateStorageMeter();
+        const boards = Object.values(workspace.boards).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+        document.getElementById('hub-board-count').textContent = `${boards.length} board${boards.length === 1 ? '' : 's'}`;
+        const listEl = document.getElementById('hub-board-list');
+        listEl.innerHTML = '';
+
+        boards.forEach(b => {
+          const tile = document.createElement('div');
+          tile.className = `board-tile neu-raised-sm ${b.id === currentBoardId ? 'current' : ''}`;
+          const count = (b.cards || []).length;
+          tile.innerHTML = `
+            <div class="board-tile-name">${escapeHtml(b.title || 'Untitled Board')}</div>
+            <div class="board-tile-meta">${count} item${count === 1 ? '' : 's'} • ${formatDate(b.updatedAt)}</div>
+            <div class="board-tile-btns">
+              <button class="mini-pill" data-bact="open">Open</button>
+              <button class="mini-pill" data-bact="rename">Rename</button>
+              <button class="mini-pill" data-bact="dup">Copy</button>
+              ${boards.length > 1 ? `<button class="mini-pill danger" data-bact="del">Del</button>` : ''}
+            </div>
+          `;
+          tile.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            currentBoardId = b.id;
+            selectedIds.clear();
+            selectedLineId = null;
+            render();
+            closeStartMenu();
+          });
+          tile.querySelector('[data-bact="open"]').onclick = () => {
+            currentBoardId = b.id;
+            selectedIds.clear();
+            selectedLineId = null;
+            render();
+            closeStartMenu();
+          };
+          tile.querySelector('[data-bact="rename"]').onclick = () => {
+            openPrompt('Rename Board', 'Enter a new name for this board:', b.title, (val) => {
+              if (!val) return;
+              pushUndo();
+              b.title = val;
+              b.updatedAt = nowIso();
+              save();
+              render();
+              renderStartMenu();
+            });
+          };
+          tile.querySelector('[data-bact="dup"]').onclick = () => {
+            pushUndo();
+            const nid = uid('board');
+            const copy = JSON.parse(JSON.stringify(b));
+            copy.id = nid;
+            copy.title = `${b.title} (Copy)`;
+            copy.parentId = null;
+            copy.updatedAt = nowIso();
+            workspace.boards[nid] = copy;
+            save();
+            renderStartMenu();
+            toast('Board duplicated');
+          };
+          const delBtn = tile.querySelector('[data-bact="del"]');
+          if (delBtn) {
+            delBtn.onclick = () => {
+              openConfirm('Delete Board?', `Delete "${b.title}" and all its cards permanently?`, () => {
+                pushUndo();
+                delete workspace.boards[b.id];
+                if (workspace.rootBoardId === b.id) {
+                  workspace.rootBoardId = Object.keys(workspace.boards)[0];
+                }
+                if (currentBoardId === b.id) {
+                  currentBoardId = workspace.rootBoardId;
+                }
+                save();
+                render();
+                renderStartMenu();
+                toast('Board deleted');
+              });
+            };
+          }
+          listEl.appendChild(tile);
+        });
+      }
+
+      document.getElementById('btn-open-menu').onclick = openStartMenu;
+      document.getElementById('menu-close-btn').onclick = closeStartMenu;
+      document.getElementById('hub-continue-board').onclick = () => {
+        render();
+        closeStartMenu();
+      };
+      document.getElementById('hub-new-board').onclick = () => {
+        pushUndo();
+        const nid = uid('board');
+        workspace.boards[nid] = {
+          id: nid,
+          title: `Board ${Object.keys(workspace.boards).length + 1}`,
+          parentId: null,
+          updatedAt: nowIso(),
+          panX: 140,
+          panY: 110,
+          zoom: 1,
+          cards: [
+            { id: uid('c'), type: 'note', x: 260, y: 120, w: 230, h: 96, text: 'Start writing your ideas here...', bg: '#FFD659', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: 1 }
+          ],
+          lines: []
+        };
+        currentBoardId = nid;
+        selectedIds.clear();
+        selectedLineId = null;
+        save();
+        render();
+        closeStartMenu();
+        toast('New blank board created');
+      };
+
+      // Menu Preferences
+      document.getElementById('pref-theme-light').onclick = () => { workspace.darkMode = false; save(); render(); };
+      document.getElementById('pref-theme-dark').onclick = () => { workspace.darkMode = true; save(); render(); };
+      document.getElementById('pref-xhair-on').onclick = () => { workspace.crosshair = true; save(); applyCrosshairState(); };
+      document.getElementById('pref-xhair-off').onclick = () => { workspace.crosshair = false; save(); applyCrosshairState(); };
+      document.getElementById('pref-grid-on').onclick = () => { workspace.showGrid = true; save(); applyGridState(); };
+      document.getElementById('pref-grid-off').onclick = () => { workspace.showGrid = false; save(); applyGridState(); };
+
+      // Menu Backup / Restore / Reset
+      document.getElementById('hub-export-json').onclick = () => {
+        const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `neumorph-note-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Exported JSON backup');
+      };
+      document.getElementById('hub-import-json').onchange = (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const parsed = JSON.parse(r.result);
+            if (parsed && parsed.boards && parsed.rootBoardId) {
+              pushUndo();
+              workspace = parsed;
+              currentBoardId = workspace.rootBoardId;
+              selectedIds.clear();
+              selectedLineId = null;
+              save();
+              render();
+              renderStartMenu();
+              toast('Backup imported!');
+            } else toast('Invalid JSON backup file');
+          } catch (err) { toast('Failed to read JSON file'); }
+        };
+        r.readAsText(f);
+        e.target.value = '';
+      };
+      document.getElementById('hub-reset-sample').onclick = () => {
+        openConfirm('Reset to Sample Storyboard?', 'This will replace all saved boards with the original sample storyboard.', () => {
+          pushUndo();
+          workspace = createDemoWorkspace();
+          currentBoardId = workspace.rootBoardId;
+          selectedIds.clear();
+          selectedLineId = null;
+          save();
+          render();
+          renderStartMenu();
+          toast('Sample storyboard restored');
+        });
+      };
+
+      // Undo / Redo
+      function pushUndo() {
+        undoStack.push(JSON.stringify(workspace));
+        if (undoStack.length > 35) undoStack.shift();
+        redoStack = [];
+        syncUndoButtons();
+      }
+      function syncUndoButtons() {
+        document.getElementById('btn-undo').disabled = undoStack.length === 0;
+        document.getElementById('btn-redo').disabled = redoStack.length === 0;
+      }
+      function undo() {
+        if (!undoStack.length) return;
+        redoStack.push(JSON.stringify(workspace));
+        workspace = JSON.parse(undoStack.pop());
+        if (!workspace.boards[currentBoardId]) currentBoardId = workspace.rootBoardId;
+        selectedIds.clear();
+        selectedLineId = null;
+        save();
+        render();
+      }
+      function redo() {
+        if (!redoStack.length) return;
+        undoStack.push(JSON.stringify(workspace));
+        workspace = JSON.parse(redoStack.pop());
+        if (!workspace.boards[currentBoardId]) currentBoardId = workspace.rootBoardId;
+        selectedIds.clear();
+        selectedLineId = null;
+        save();
+        render();
+      }
+
+      // Viewport Transforms
+      function applyTransform() {
+        const b = getBoard();
+        world.style.transform = `translate(${b.panX}px, ${b.panY}px) scale(${b.zoom})`;
+        const step = Math.max(10, 28 * b.zoom);
+        viewport.style.backgroundSize = `${step}px ${step}px`;
+        viewport.style.backgroundPosition = `${b.panX}px ${b.panY}px`;
+        document.getElementById('btn-zoom-reset').textContent = `${Math.round(b.zoom * 100)}%`;
+      }
+      function screenToWorld(cx, cy) {
+        const r = viewport.getBoundingClientRect();
+        const b = getBoard();
+        return {
+          x: (cx - r.left - b.panX) / b.zoom,
+          y: (cy - r.top - b.panY) / b.zoom
+        };
+      }
+
+      // Dynamic Elastic Connectors
+      function getAnchors(c) {
+        return [
+          { x: c.x + c.w / 2, y: c.y },
+          { x: c.x + c.w / 2, y: c.y + c.h },
+          { x: c.x, y: c.y + c.h / 2 },
+          { x: c.x + c.w, y: c.y + c.h / 2 }
+        ];
+      }
+      function getBestAnchors(aCard, bCard) {
+        const al = getAnchors(aCard);
+        const bl = getAnchors(bCard);
+        let best = { a: al[0], b: bl[0] };
+        let min = Infinity;
+        for (const a of al) {
+          for (const b of bl) {
+            const d = Math.hypot(b.x - a.x, b.y - a.y);
+            if (d < min) { min = d; best = { a, b }; }
+          }
+        }
+        return best;
+      }
+      function ensureMarker(color) {
+        const safe = color.replace(/[^a-zA-Z0-9]/g, '');
+        const id = `mk_${safe}`;
+        if (!document.getElementById(id)) {
+          const m = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+          m.setAttribute('id', id);
+          m.setAttribute('viewBox', '0 0 10 10');
+          m.setAttribute('refX', '8');
+          m.setAttribute('refY', '5');
+          m.setAttribute('markerWidth', '6.5');
+          m.setAttribute('markerHeight', '6.5');
+          m.setAttribute('orient', 'auto-start-reverse');
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', 'M 0 1.2 L 9 5 L 0 8.8 z');
+          p.setAttribute('fill', color);
+          m.appendChild(p);
+          svgDefs.appendChild(m);
+        }
+        return `url(#${id})`;
+      }
+
+      function renderLines() {
+        const b = getBoard();
+        linesLayer.innerHTML = '';
+
+        b.lines.forEach(line => {
+          const fromC = b.cards.find(c => c.id === line.from);
+          const toC = b.cards.find(c => c.id === line.to);
+          if (!fromC || !toC) return;
+
+          const { a, b: p2 } = getBestAnchors(fromC, toC);
+          const midX = (a.x + p2.x) / 2;
+          const midY = (a.y + p2.y) / 2;
+          const bend = line.bend || { dx: 0, dy: 0 };
+          const ctrlX = midX + bend.dx;
+          const ctrlY = midY + bend.dy;
+          const d = `M ${a.x} ${a.y} Q ${ctrlX} ${ctrlY} ${p2.x} ${p2.y}`;
+
+          const isSel = selectedLineId === line.id;
+          const defaultCol = workspace.darkMode ? '#C5CBD3' : '#2C323A';
+          const color = isSel ? '#FF6B2B' : (line.color || defaultCol);
+          const marker = ensureMarker(color);
+
+          const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          hit.setAttribute('d', d);
+          hit.setAttribute('fill', 'none');
+          hit.setAttribute('stroke', 'transparent');
+          hit.setAttribute('stroke-width', '16');
+          hit.classList.add('line-hit');
+          hit.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            selectedIds.clear();
+            selectedLineId = line.id;
+            updateInspector();
+            renderLines();
+          });
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', color);
+          path.setAttribute('stroke-width', isSel ? 2.8 : (line.width || 2));
+          path.setAttribute('stroke-linecap', 'round');
+          if (line.style === 'dashed') path.setAttribute('stroke-dasharray', '7 6');
+          if (line.style === 'dotted') path.setAttribute('stroke-dasharray', '2 5');
+          if (line.arrows === 'end' || line.arrows === 'both') path.setAttribute('marker-end', marker);
+          if (line.arrows === 'both') path.setAttribute('marker-start', marker);
+
+          linesLayer.appendChild(hit);
+          linesLayer.appendChild(path);
+
+          if (isSel) {
+            const knobX = 0.25 * a.x + 0.5 * ctrlX + 0.25 * p2.x;
+            const knobY = 0.25 * a.y + 0.5 * ctrlY + 0.25 * p2.y;
+            const knob = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            knob.setAttribute('cx', knobX);
+            knob.setAttribute('cy', knobY);
+            knob.setAttribute('r', '7');
+            knob.setAttribute('fill', '#FFFFFF');
+            knob.setAttribute('stroke', '#FF6B2B');
+            knob.setAttribute('stroke-width', '3');
+            knob.classList.add('bend-knob');
+            knob.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+              pushUndo();
+              bendDrag = { line, midX, midY };
+            });
+            knob.addEventListener('dblclick', (e) => {
+              e.stopPropagation();
+              pushUndo();
+              line.bend = { dx: 0, dy: 0 };
+              touchBoard();
+              save();
+              renderLines();
+              updateInspector();
+            });
+            linesLayer.appendChild(knob);
+          }
+        });
+      }
+
+      function renderBreadcrumbs() {
+        const chain = [];
+        let cursor = getBoard();
+        let guard = 0;
+        while (cursor && guard++ < 25) {
+          chain.unshift(cursor);
+          cursor = cursor.parentId ? workspace.boards[cursor.parentId] : null;
+        }
+        breadcrumbsEl.innerHTML = chain.map((b, i) => {
+          const isLast = i === chain.length - 1;
+          const sep = i > 0 ? `<span style="color:var(--muted);font-weight:400;">&gt;</span>` : '';
+          return `${sep}<button class="crumb-btn ${isLast ? 'current' : ''}" data-nav="${b.id}">${escapeHtml(b.title)}</button>`;
+        }).join('');
+        breadcrumbsEl.querySelectorAll('[data-nav]').forEach(btn => {
+          btn.onclick = () => {
+            currentBoardId = btn.dataset.nav;
+            selectedIds.clear();
+            selectedLineId = null;
+            render();
+          };
+        });
+      }
+
+      function cardMatchesSearch(card) {
+        if (!searchTerm) return true;
+        const q = searchTerm.toLowerCase();
+        const hay = [card.text, card.title, card.url, ...(card.items || []).map(i => i.text)].join(' ').toLowerCase();
+        return hay.includes(q);
+      }
+
+      function renderCards() {
+        const b = getBoard();
+        cardsLayer.innerHTML = '';
+
+        const sorted = [...b.cards].sort((a, z) => {
+          if (a.type === 'column' && z.type !== 'column') return -1;
+          if (a.type !== 'column' && z.type === 'column') return 1;
+          return (a.z || 0) - (z.z || 0);
+        });
+
+        sorted.forEach(card => {
+          const el = document.createElement('div');
+          const matches = cardMatchesSearch(card);
+          el.className = `card ${card.type === 'sticker' ? 'sticker-card' : ''} ${card.type === 'column' ? 'column-card' : ''} ${selectedIds.has(card.id) ? 'selected' : ''} ${matches ? '' : 'dimmed'}`;
+          el.dataset.id = card.id;
+          el.style.left = `${card.x}px`;
+          el.style.top = `${card.y}px`;
+          el.style.width = `${card.w}px`;
+          el.style.height = `${card.h}px`;
+          if (card.type !== 'sticker' && card.type !== 'column') {
+            el.style.backgroundColor = card.bg || '#FFFFFF';
+          }
+
+          if (card.type === 'note') {
+            const st = `color:${card.color || '#2C323A'};font-family:${card.font || 'system-ui, -apple-system, sans-serif'};font-size:${card.size || 13}px;font-weight:${card.bold ? 700 : 500};font-style:${card.italic ? 'italic' : 'normal'};text-align:${card.align || 'left'};`;
+            el.innerHTML = `<div contenteditable="true" data-field="text" data-placeholder="Write a note..." style="width:100%;height:100%;padding:14px;line-height:1.45;overflow-y:auto;white-space:pre-wrap;${st}">${escapeHtml(card.text || '')}</div>`;
+          } else if (card.type === 'todo') {
+            const itemsHtml = (card.items || []).map(it => `
+              <div data-tid="${it.id}" style="display:flex;align-items:flex-start;gap:8px;">
+                <input type="checkbox" class="todo-check" ${it.done ? 'checked' : ''} />
+                <span contenteditable="true" data-todo-text="${it.id}" style="flex:1;font-size:12.5px;line-height:1.35;${it.done ? 'text-decoration:line-through;opacity:0.5;' : ''}">${escapeHtml(it.text)}</span>
+                <button data-del-t="${it.id}" style="border:none;background:transparent;color:#F43F5E;cursor:pointer;font-size:14px;line-height:1;opacity:0.7;">×</button>
+              </div>
+            `).join('');
+            el.innerHTML = `
+              <div style="width:100%;height:100%;padding:14px;display:flex;flex-direction:column;gap:8px;color:${card.color || '#2C323A'};">
+                <div contenteditable="true" data-field="title" style="font-weight:700;font-size:13.5px;">${escapeHtml(card.title || 'To-Do List')}</div>
+                <div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;">${itemsHtml}</div>
+                <form data-add-todo style="display:flex;gap:6px;padding-top:6px;border-top:1px solid rgba(110,119,129,0.2);">
+                  <input type="text" placeholder="Add task..." style="flex:1;border:none;background:transparent;font:inherit;font-size:12px;color:inherit;outline:none;" />
+                  <button type="submit" class="neu-btn" style="width:24px;height:24px;border-radius:999px;font-weight:700;">+</button>
+                </form>
+              </div>
+            `;
+          } else if (card.type === 'link') {
+            el.innerHTML = `
+              <div style="width:100%;height:100%;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;color:${card.color || '#2C323A'};">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <div contenteditable="true" data-field="title" style="font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${escapeHtml(card.title || 'Bookmark')}</div>
+                  <a href="${escapeHtml(card.url || '#')}" target="_blank" rel="noopener" style="text-decoration:none;background:var(--accent-grad);color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;box-shadow:0 3px 8px rgba(255,107,43,0.35);">Open</a>
+                </div>
+                <input type="url" data-link-url value="${escapeHtml(card.url || '')}" placeholder="https://..." class="neu-inset-sm" style="border:none;border-radius:10px;padding:6px 10px;font-family:ui-monospace,monospace;font-size:11px;color:var(--ink);outline:none;width:100%;" />
+              </div>
+            `;
+          } else if (card.type === 'image') {
+            el.innerHTML = `<div style="width:100%;height:100%;overflow:hidden;border-radius:12px;"><img src="${escapeHtml(card.src)}" alt="image" style="width:100%;height:100%;object-fit:cover;pointer-events:none;display:block;" /></div>`;
+          } else if (card.type === 'sticker') {
+            el.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:${Math.min(card.w, card.h) * 0.78}px;line-height:1;pointer-events:none;">${escapeHtml(card.emoji || '⭐')}</div>`;
+          } else if (card.type === 'column') {
+            el.innerHTML = `<div style="width:100%;height:100%;padding:12px 14px;"><div contenteditable="true" data-field="title" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);padding-bottom:8px;border-bottom:1px dashed rgba(110,119,129,0.35);">${escapeHtml(card.title || 'Column')}</div></div>`;
+          } else if (card.type === 'board') {
+            el.innerHTML = `
+              <div style="width:100%;height:100%;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;color:${card.color || '#2C323A'};">
+                <div style="width:40px;height:40px;border-radius:12px;background:var(--accent-grad);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 10px rgba(255,107,43,0.35);">
+                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <div contenteditable="true" data-field="title" style="font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(card.title || 'Sub-Board')}</div>
+                  <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">Double-click to open</div>
+                </div>
+              </div>
+            `;
+          }
+
+          el.insertAdjacentHTML('beforeend', `
+            <div class="resize-handle"></div>
+            <div class="conn-dot top"></div>
+            <div class="conn-dot bottom"></div>
+            <div class="conn-dot left"></div>
+            <div class="conn-dot right"></div>
+          `);
+
+          el.querySelectorAll('.conn-dot').forEach(dot => {
+            dot.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+              const pt = screenToWorld(e.clientX, e.clientY);
+              dotDrag = { fromId: card.id, sx: pt.x, sy: pt.y };
+              tempLine.style.display = 'block';
+              tempLine.setAttribute('d', `M ${pt.x} ${pt.y} L ${pt.x} ${pt.y}`);
+            });
+          });
+
+          el.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            if (e.target.closest('.conn-dot, a, input, button')) return;
+            if (lineMode) {
+              e.stopPropagation();
+              handleLineClick(card.id);
+              return;
+            }
+            if (e.target.classList.contains('resize-handle')) {
+              e.stopPropagation();
+              pushUndo();
+              resizeDrag = { card, el, sx: e.clientX, sy: e.clientY, sw: card.w, sh: card.h };
+              return;
+            }
+            if (e.target.isContentEditable && document.activeElement === e.target) {
+              e.stopPropagation();
+              return;
+            }
+
+            e.stopPropagation();
+            selectedLineId = null;
+
+            if (e.shiftKey) {
+              if (selectedIds.has(card.id)) selectedIds.delete(card.id);
+              else selectedIds.add(card.id);
+            } else if (!selectedIds.has(card.id)) {
+              selectedIds.clear();
+              selectedIds.add(card.id);
+            }
+            updateSelectionClasses();
+            updateInspector();
+
+            const items = [];
+            selectedIds.forEach(sid => {
+              const sc = b.cards.find(x => x.id === sid);
+              const sEl = cardsLayer.querySelector(`[data-id="${sid}"]`);
+              if (sc && sEl) items.push({ card: sc, el: sEl, ox: sc.x, oy: sc.y });
+            });
+            groupDrag = { sx: e.clientX, sy: e.clientY, moved: false, items };
+          });
+
+          if (card.type === 'board') {
+            el.addEventListener('dblclick', (e) => {
+              if (e.target.isContentEditable && document.activeElement === e.target) return;
+              e.stopPropagation();
+              if (!workspace.boards[card.targetBoardId]) {
+                const nid = uid('board');
+                workspace.boards[nid] = { id: nid, title: card.title || 'Sub-Board', parentId: currentBoardId, updatedAt: nowIso(), panX: 140, panY: 110, zoom: 1, cards: [], lines: [] };
+                card.targetBoardId = nid;
+              }
+              currentBoardId = card.targetBoardId;
+              selectedIds.clear();
+              selectedLineId = null;
+              save();
+              render();
+            });
+          }
+
+          el.querySelectorAll('[data-field]').forEach(fe => {
+            fe.addEventListener('input', () => {
+              card[fe.dataset.field] = fe.innerText;
+              if (card.type === 'board' && fe.dataset.field === 'title' && workspace.boards[card.targetBoardId]) {
+                workspace.boards[card.targetBoardId].title = card.title;
+              }
+              touchBoard();
+              save();
+            });
+          });
+
+          if (card.type === 'todo') {
+            el.querySelectorAll('.todo-check').forEach(cb => {
+              cb.onchange = () => {
+                const tid = cb.closest('[data-tid]').dataset.tid;
+                const it = card.items.find(x => x.id === tid);
+                if (it) { pushUndo(); it.done = cb.checked; touchBoard(); save(); renderCards(); }
+              };
+            });
+            el.querySelectorAll('[data-todo-text]').forEach(sp => {
+              sp.oninput = () => {
+                const it = card.items.find(x => x.id === sp.dataset.todoText);
+                if (it) { it.text = sp.innerText; touchBoard(); save(); }
+              };
+            });
+            el.querySelectorAll('[data-del-t]').forEach(btn => {
+              btn.onclick = () => {
+                pushUndo();
+                card.items = card.items.filter(x => x.id !== btn.dataset.delT);
+                touchBoard();
+                save();
+                renderCards();
+              };
+            });
+            el.querySelector('[data-add-todo]').onsubmit = (e) => {
+              e.preventDefault();
+              const inp = e.target.querySelector('input');
+              const val = inp.value.trim();
+              if (!val) return;
+              pushUndo();
+              card.items.push({ id: uid('t'), text: val, done: false });
+              touchBoard();
+              save();
+              renderCards();
+            };
+          }
+
+          if (card.type === 'link') {
+            const inp = el.querySelector('[data-link-url]');
+            inp.oninput = () => {
+              card.url = inp.value.trim();
+              el.querySelector('a').href = card.url || '#';
+              touchBoard();
+              save();
+            };
+          }
+
+          cardsLayer.appendChild(el);
+        });
+      }
+
+      function updateSelectionClasses() {
+        cardsLayer.querySelectorAll('.card').forEach(el => {
+          el.classList.toggle('selected', selectedIds.has(el.dataset.id));
+        });
+      }
+
+      function updateInspector() {
+        const b = getBoard();
+        if (selectedIds.size > 0) {
+          inspector.classList.add('open');
+          cardInspBody.style.display = 'flex';
+          lineInspBody.style.display = 'none';
+          const badge = document.getElementById('insp-count-badge');
+          if (selectedIds.size > 1) {
+            document.getElementById('insp-card-heading').textContent = 'Group Style';
+            badge.textContent = `${selectedIds.size} selected`;
+            badge.style.display = 'inline';
+          } else {
+            document.getElementById('insp-card-heading').textContent = 'Note Style';
+            badge.style.display = 'none';
+          }
+          const first = b.cards.find(c => selectedIds.has(c.id));
+          if (first) {
+            document.getElementById('insp-font').value = first.font || 'system-ui, -apple-system, sans-serif';
+            const sz = first.size || 13;
+            document.getElementById('insp-size-val').textContent = sz;
+            document.getElementById('insp-size-label').textContent = `${sz}px`;
+            document.getElementById('insp-bold').classList.toggle('active', !!first.bold);
+            document.getElementById('insp-italic').classList.toggle('active', !!first.italic);
+            cardInspBody.querySelectorAll('[data-align]').forEach(btn => {
+              btn.classList.toggle('active', btn.dataset.align === (first.align || 'left'));
+            });
+          }
+        } else if (selectedLineId) {
+          const ln = b.lines.find(l => l.id === selectedLineId);
+          if (ln) {
+            inspector.classList.add('open');
+            cardInspBody.style.display = 'none';
+            lineInspBody.style.display = 'flex';
+            document.querySelectorAll('[data-lstyle]').forEach(btn => btn.classList.toggle('active', btn.dataset.lstyle === (ln.style || 'solid')));
+            document.querySelectorAll('[data-larrow]').forEach(btn => btn.classList.toggle('active', btn.dataset.larrow === (ln.arrows || 'end')));
+            const curveVal = Math.round((ln.bend?.dy || 0) + (ln.bend?.dx || 0));
+            document.getElementById('line-curve-slider').value = Math.max(-220, Math.min(220, curveVal));
+            document.getElementById('line-curve-val').textContent = curveVal;
+          } else {
+            inspector.classList.remove('open');
+          }
+        } else {
+          inspector.classList.remove('open');
+        }
+      }
+
+      function render() {
+        applyTheme();
+        applyCrosshairState();
+        applyGridState();
+        applyTransform();
+        renderBreadcrumbs();
+        renderCards();
+        renderLines();
+        updateInspector();
+        syncUndoButtons();
+      }
+
+      function mutateSelected(fn) {
+        if (!selectedIds.size) return;
+        pushUndo();
+        getBoard().cards.forEach(c => {
+          if (selectedIds.has(c.id)) fn(c);
+        });
+        touchBoard();
+        save();
+        renderCards();
+        updateInspector();
+      }
+
+      cardInspBody.querySelectorAll('[data-bg]').forEach(sw => {
+        sw.onclick = () => mutateSelected(c => {
+          c.bg = sw.dataset.bg;
+          c.color = c.bg === '#2A2F38' ? '#ECEFF1' : '#2C323A';
+        });
+      });
+      document.getElementById('insp-bg-custom').oninput = (e) => mutateSelected(c => { c.bg = e.target.value; });
+      document.getElementById('insp-fg-custom').oninput = (e) => mutateSelected(c => { c.color = e.target.value; });
+      document.getElementById('insp-font').onchange = (e) => mutateSelected(c => { c.font = e.target.value; });
+      document.getElementById('insp-size-dec').onclick = () => mutateSelected(c => { c.size = Math.max(10, (c.size || 13) - 1); });
+      document.getElementById('insp-size-inc').onclick = () => mutateSelected(c => { c.size = Math.min(42, (c.size || 13) + 1); });
+      document.getElementById('insp-bold').onclick = () => mutateSelected(c => { c.bold = !c.bold; });
+      document.getElementById('insp-italic').onclick = () => mutateSelected(c => { c.italic = !c.italic; });
+      cardInspBody.querySelectorAll('[data-align]').forEach(btn => {
+        btn.onclick = () => mutateSelected(c => { c.align = btn.dataset.align; });
+      });
+
+      document.getElementById('insp-duplicate').onclick = () => {
+        const b = getBoard();
+        pushUndo();
+        const nextSel = new Set();
+        selectedIds.forEach(id => {
+          const orig = b.cards.find(c => c.id === id);
+          if (!orig) return;
+          const copy = JSON.parse(JSON.stringify(orig));
+          copy.id = uid('c');
+          copy.x += 26;
+          copy.y += 26;
+          copy.z = (orig.z || 1) + 1;
+          b.cards.push(copy);
+          nextSel.add(copy.id);
+        });
+        selectedIds = nextSel;
+        touchBoard();
+        save();
+        renderCards();
+        updateInspector();
+      };
+      document.getElementById('insp-front').onclick = () => {
+        const maxZ = Math.max(0, ...getBoard().cards.map(c => c.z || 0));
+        mutateSelected(c => { c.z = maxZ + 1; });
+      };
+      document.getElementById('insp-back').onclick = () => {
+        const minZ = Math.min(0, ...getBoard().cards.map(c => c.z || 0));
+        mutateSelected(c => { c.z = minZ - 1; });
+      };
+
+      function deleteSelected() {
+        const b = getBoard();
+        if (selectedIds.size > 0) {
+          pushUndo();
+          b.cards = b.cards.filter(c => !selectedIds.has(c.id));
+          b.lines = b.lines.filter(l => !selectedIds.has(l.from) && !selectedIds.has(l.to));
+          selectedIds.clear();
+          touchBoard();
+          save();
+          render();
+          toast('Deleted selected');
+        } else if (selectedLineId) {
+          pushUndo();
+          b.lines = b.lines.filter(l => l.id !== selectedLineId);
+          selectedLineId = null;
+          touchBoard();
+          save();
+          renderLines();
+          updateInspector();
+        }
+      }
+      document.getElementById('insp-delete').onclick = deleteSelected;
+      trashBtn.onclick = deleteSelected;
+
+      function mutateLine(fn) {
+        if (!selectedLineId) return;
+        const ln = getBoard().lines.find(l => l.id === selectedLineId);
+        if (!ln) return;
+        pushUndo();
+        fn(ln);
+        touchBoard();
+        save();
+        renderLines();
+        updateInspector();
+      }
+      lineInspBody.querySelectorAll('[data-lcolor]').forEach(sw => {
+        sw.onclick = () => mutateLine(l => { l.color = sw.dataset.lcolor; });
+      });
+      document.getElementById('line-color-custom').oninput = (e) => mutateLine(l => { l.color = e.target.value; });
+      document.querySelectorAll('[data-lstyle]').forEach(btn => {
+        btn.onclick = () => mutateLine(l => { l.style = btn.dataset.lstyle; });
+      });
+      document.querySelectorAll('[data-larrow]').forEach(btn => {
+        btn.onclick = () => mutateLine(l => { l.arrows = btn.dataset.larrow; });
+      });
+      document.getElementById('line-curve-slider').oninput = (e) => {
+        const ln = getBoard().lines.find(l => l.id === selectedLineId);
+        if (!ln) return;
+        const val = parseInt(e.target.value, 10) || 0;
+        ln.bend = { dx: Math.round(val * 0.4), dy: Math.round(val * 0.8) };
+        document.getElementById('line-curve-val').textContent = val;
+        touchBoard();
+        save();
+        renderLines();
+      };
+      document.getElementById('line-reset-curve').onclick = () => mutateLine(l => { l.bend = { dx: 0, dy: 0 }; });
+      document.getElementById('line-delete').onclick = deleteSelected;
+
+      function setLineMode(active) {
+        lineMode = active;
+        lineSourceId = null;
+        viewport.classList.toggle('line-mode', active);
+        document.getElementById('tool-line').classList.toggle('active', active);
+        document.getElementById('tool-select').classList.toggle('active', !active);
+        document.getElementById('line-banner').classList.toggle('open', active);
+        document.getElementById('line-banner-text').textContent = 'Line Mode: Click a source card';
+      }
+      function handleLineClick(cardId) {
+        if (!lineSourceId) {
+          lineSourceId = cardId;
+          document.getElementById('line-banner-text').textContent = 'Now click a target card';
+        } else if (lineSourceId !== cardId) {
+          pushUndo();
+          getBoard().lines.push({
+            id: uid('l'),
+            from: lineSourceId,
+            to: cardId,
+            color: workspace.darkMode ? '#C5CBD3' : '#2C323A',
+            style: 'solid',
+            width: 2,
+            arrows: 'end',
+            bend: { dx: 0, dy: 0 }
+          });
+          touchBoard();
+          save();
+          renderLines();
+          lineSourceId = null;
+          document.getElementById('line-banner-text').textContent = 'Line Mode: Click a source card';
+        }
+      }
+      document.getElementById('tool-line').onclick = () => setLineMode(!lineMode);
+      document.getElementById('tool-select').onclick = () => setLineMode(false);
+      document.getElementById('btn-exit-line').onclick = () => setLineMode(false);
+
+      function addCard(type, extra = {}) {
+        setLineMode(false);
+        const b = getBoard();
+        const center = screenToWorld(window.innerWidth / 2, window.innerHeight / 2);
+        const maxZ = Math.max(0, ...b.cards.map(c => c.z || 0));
+        pushUndo();
+        const id = uid('c');
+        let c = null;
+        if (type === 'note') {
+          c = { id, type, x: center.x - 110, y: center.y - 45, w: 220, h: 90, text: '', bg: '#FFD659', color: '#2C323A', font: 'system-ui, -apple-system, sans-serif', size: 13, bold: false, italic: false, align: 'left', z: maxZ + 1 };
+        } else if (type === 'todo') {
+          c = { id, type, x: center.x - 115, y: center.y - 80, w: 230, h: 170, title: 'To-Do List', items: [{ id: uid('t'), text: 'First task', done: false }], bg: '#FFFFFF', color: '#2C323A', z: maxZ + 1 };
+        } else if (type === 'column') {
+          c = { id, type, x: center.x - 125, y: center.y - 140, w: 250, h: 280, title: 'Column', z: 1 };
+        } else if (type === 'board') {
+          const nid = uid('board');
+          workspace.boards[nid] = { id: nid, title: 'Sub-Board', parentId: currentBoardId, updatedAt: nowIso(), panX: 140, panY: 110, zoom: 1, cards: [], lines: [] };
+          c = { id, type, targetBoardId: nid, x: center.x - 110, y: center.y - 36, w: 220, h: 72, title: 'Sub-Board', bg: '#FFFFFF', color: '#2C323A', z: maxZ + 1 };
+        } else if (type === 'link') {
+          c = { id, type, x: center.x - 120, y: center.y - 48, w: 240, h: 96, title: 'Bookmark', url: 'https://', bg: '#FFFFFF', color: '#2C323A', z: maxZ + 1 };
+        } else if (type === 'sticker') {
+          c = { id, type, x: center.x - 38, y: center.y - 38, w: 76, h: 76, emoji: extra.emoji || '⭐', z: maxZ + 2 };
+        } else if (type === 'image') {
+          c = { id, type, x: center.x - 120, y: center.y - 90, w: 240, h: 180, src: extra.src, z: maxZ + 1 };
+        }
+        if (c) {
+          b.cards.push(c);
+          selectedIds.clear();
+          selectedIds.add(c.id);
+          touchBoard();
+          save();
+          renderCards();
+          updateInspector();
+        }
+      }
+      document.querySelectorAll('[data-add]').forEach(btn => {
+        btn.onclick = () => addCard(btn.dataset.add);
+      });
+
+      const stickerGrid = document.getElementById('sticker-grid');
+      STICKERS.forEach(em => {
+        const btn = document.createElement('button');
+        btn.className = 'sticker-item';
+        btn.textContent = em;
+        btn.onclick = () => {
+          addCard('sticker', { emoji: em });
+          document.getElementById('sticker-popover').classList.remove('open');
+        };
+        stickerGrid.appendChild(btn);
+      });
+      document.getElementById('tool-sticker').onclick = () => document.getElementById('sticker-popover').classList.toggle('open');
+      document.getElementById('close-stickers').onclick = () => document.getElementById('sticker-popover').classList.remove('open');
+
+      function readImg(file) {
+        const r = new FileReader();
+        r.onload = () => addCard('image', { src: r.result });
+        r.readAsDataURL(file);
+      }
+      document.getElementById('sidebar-img-upload').onchange = (e) => {
+        if (e.target.files?.[0]) readImg(e.target.files[0]);
+        e.target.value = '';
+      };
+      viewport.addEventListener('dragover', (e) => e.preventDefault());
+      viewport.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const f = e.dataTransfer?.files?.[0];
+        if (f && f.type.startsWith('image/')) readImg(f);
+      });
+      window.addEventListener('paste', (e) => {
+        for (const it of (e.clipboardData?.items || [])) {
+          if (it.type.startsWith('image/')) {
+            const f = it.getAsFile();
+            if (f) { readImg(f); toast('Image pasted!'); break; }
+          }
+        }
+      });
+
+      viewport.addEventListener('contextmenu', (e) => e.preventDefault());
+      viewport.addEventListener('mousedown', (e) => {
+        document.getElementById('sticker-popover').classList.remove('open');
+        if (e.button === 2) {
+          marqueeStart = { x: e.clientX, y: e.clientY };
+          marqueeEl.style.left = `${e.clientX}px`;
+          marqueeEl.style.top = `${e.clientY}px`;
+          marqueeEl.style.width = '0px';
+          marqueeEl.style.height = '0px';
+          marqueeEl.style.display = 'block';
+          return;
+        }
+        if (e.button === 1 || (e.button === 0 && (spaceHeld || e.target === viewport || e.target === world))) {
+          if (e.button === 0 && !spaceHeld) {
+            selectedIds.clear();
+            selectedLineId = null;
+            updateSelectionClasses();
+            updateInspector();
+            renderLines();
+          }
+          isPanning = true;
+          viewport.classList.add('panning');
+          const b = getBoard();
+          panStart = { x: e.clientX, y: e.clientY, ox: b.panX, oy: b.panY };
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        const menuOpen = startMenu.classList.contains('open');
+        if (workspace.crosshair !== false && !menuOpen) {
+          xhairOverlay.classList.add('visible');
+          xhairH.style.transform = `translate3d(0, ${e.clientY}px, 0)`;
+          xhairV.style.transform = `translate3d(${e.clientX}px, 0, 0)`;
+          xhairTarget.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+          xhairReadout.style.transform = `translate3d(${e.clientX + 16}px, ${e.clientY - 26}px, 0)`;
+
+          const wPt = screenToWorld(e.clientX, e.clientY);
+          const dxMove = e.clientX - lastX;
+          const dyMove = e.clientY - lastY;
+          if (Math.hypot(dxMove, dyMove) > 2) {
+            const rawDeg = (Math.atan2(dyMove, dxMove) * 180) / Math.PI;
+            currentAngle = (Math.round(rawDeg) + 360) % 360;
+            lastX = e.clientX;
+            lastY = e.clientY;
+          }
+          xhairCoords.textContent = `${pad3(wPt.x)}, ${pad3(wPt.y)}`;
+          xhairDeg.textContent = `${pad3(currentAngle)}°`;
+          xhairTarget.classList.toggle('hovering', !!e.target.closest('button, a, input, select, label, .card, .conn-dot, .resize-handle, .bend-knob'));
+        } else {
+          xhairOverlay.classList.remove('visible');
+        }
+
+        if (marqueeStart) {
+          const x = Math.min(e.clientX, marqueeStart.x);
+          const y = Math.min(e.clientY, marqueeStart.y);
+          marqueeEl.style.left = `${x}px`;
+          marqueeEl.style.top = `${y}px`;
+          marqueeEl.style.width = `${Math.abs(e.clientX - marqueeStart.x)}px`;
+          marqueeEl.style.height = `${Math.abs(e.clientY - marqueeStart.y)}px`;
+          return;
+        }
+        if (isPanning && panStart) {
+          const b = getBoard();
+          b.panX = panStart.ox + (e.clientX - panStart.x);
+          b.panY = panStart.oy + (e.clientY - panStart.y);
+          applyTransform();
+          return;
+        }
+        if (groupDrag) {
+          const b = getBoard();
+          const dx = (e.clientX - groupDrag.sx) / b.zoom;
+          const dy = (e.clientY - groupDrag.sy) / b.zoom;
+          if (!groupDrag.moved && Math.hypot(dx, dy) > 3) { pushUndo(); groupDrag.moved = true; }
+          groupDrag.items.forEach(item => {
+            item.card.x = Math.round(item.ox + dx);
+            item.card.y = Math.round(item.oy + dy);
+            item.el.style.left = `${item.card.x}px`;
+            item.el.style.top = `${item.card.y}px`;
+          });
+          renderLines();
+          const tr = trashBtn.getBoundingClientRect();
+          trashBtn.classList.toggle('drag-over', e.clientX >= tr.left && e.clientX <= tr.right && e.clientY >= tr.top && e.clientY <= tr.bottom);
+          return;
+        }
+        if (resizeDrag) {
+          const b = getBoard();
+          resizeDrag.card.w = Math.max(80, Math.round(resizeDrag.sw + (e.clientX - resizeDrag.sx) / b.zoom));
+          resizeDrag.card.h = Math.max(48, Math.round(resizeDrag.sh + (e.clientY - resizeDrag.sy) / b.zoom));
+          resizeDrag.el.style.width = `${resizeDrag.card.w}px`;
+          resizeDrag.el.style.height = `${resizeDrag.card.h}px`;
+          renderLines();
+          return;
+        }
+        if (bendDrag) {
+          const pt = screenToWorld(e.clientX, e.clientY);
+          bendDrag.line.bend = {
+            dx: Math.round((pt.x - bendDrag.midX) * 2),
+            dy: Math.round((pt.y - bendDrag.midY) * 2)
+          };
+          renderLines();
+          return;
+        }
+        if (dotDrag) {
+          const pt = screenToWorld(e.clientX, e.clientY);
+          tempLine.setAttribute('d', `M ${dotDrag.sx} ${dotDrag.sy} L ${pt.x} ${pt.y}`);
+        }
+      });
+
+      window.addEventListener('mousedown', () => xhairTarget.classList.add('pressing'));
+      window.addEventListener('mouseup', (e) => {
+        xhairTarget.classList.remove('pressing');
+        if (marqueeStart) {
+          const r = marqueeEl.getBoundingClientRect();
+          marqueeEl.style.display = 'none';
+          marqueeStart = null;
+          if (r.width > 6 && r.height > 6) {
+            selectedIds.clear();
+            selectedLineId = null;
+            cardsLayer.querySelectorAll('.card').forEach(el => {
+              const cr = el.getBoundingClientRect();
+              if (!(cr.right < r.left || cr.left > r.right || cr.bottom < r.top || cr.top > r.bottom)) {
+                selectedIds.add(el.dataset.id);
+              }
+            });
+            updateSelectionClasses();
+            updateInspector();
+            renderLines();
+            if (selectedIds.size > 1) toast(`Grouped ${selectedIds.size} notes`);
+          }
+        }
+        if (isPanning) { isPanning = false; panStart = null; viewport.classList.remove('panning'); save(); }
+        if (groupDrag) {
+          const tr = trashBtn.getBoundingClientRect();
+          const droppedOnTrash = e.clientX >= tr.left && e.clientX <= tr.right && e.clientY >= tr.top && e.clientY <= tr.bottom;
+          trashBtn.classList.remove('drag-over');
+          if (droppedOnTrash && groupDrag.moved) deleteSelected();
+          else if (groupDrag.moved) { touchBoard(); save(); }
+          groupDrag = null;
+        }
+        if (resizeDrag) { touchBoard(); save(); resizeDrag = null; }
+        if (bendDrag) { touchBoard(); save(); updateInspector(); bendDrag = null; }
+        if (dotDrag) {
+          tempLine.style.display = 'none';
+          const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.card');
+          if (target && target.dataset.id && target.dataset.id !== dotDrag.fromId) {
+            pushUndo();
+            getBoard().lines.push({
+              id: uid('l'),
+              from: dotDrag.fromId,
+              to: target.dataset.id,
+              color: workspace.darkMode ? '#C5CBD3' : '#2C323A',
+              style: 'solid',
+              width: 2,
+              arrows: 'end',
+              bend: { dx: 0, dy: 0 }
+            });
+            touchBoard();
+            save();
+            renderLines();
+          }
+          dotDrag = null;
+        }
+      });
+
+      document.addEventListener('mouseleave', () => xhairOverlay.classList.remove('visible'));
+
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const b = getBoard();
+        const rect = viewport.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const nextZoom = Math.min(2.4, Math.max(0.28, b.zoom * (e.deltaY < 0 ? 1.09 : 0.91)));
+        b.panX = mx - (mx - b.panX) * (nextZoom / b.zoom);
+        b.panY = my - (my - b.panY) * (nextZoom / b.zoom);
+        b.zoom = nextZoom;
+        applyTransform();
+        save();
+      }, { passive: false });
+
+      document.getElementById('btn-undo').onclick = undo;
+      document.getElementById('btn-redo').onclick = redo;
+      document.getElementById('btn-theme').onclick = () => {
+        workspace.darkMode = !workspace.darkMode;
+        save();
+        render();
+        toast(workspace.darkMode ? 'Dark Neumorphic Mode' : 'Light Neumorphic Mode');
+      };
+      btnXhairToggle.onclick = () => {
+        workspace.crosshair = workspace.crosshair === false ? true : false;
+        save();
+        applyCrosshairState();
+        toast(workspace.crosshair ? 'Crosshair Cursor ON' : 'Crosshair Cursor OFF');
+      };
+      gridToggle.onclick = () => {
+        workspace.showGrid = !workspace.showGrid;
+        save();
+        applyGridState();
+      };
+      document.getElementById('search-input').oninput = (e) => {
+        searchTerm = e.target.value.trim();
+        renderCards();
+      };
+
+      document.getElementById('btn-zoom-in').onclick = () => {
+        const b = getBoard();
+        b.zoom = Math.min(2.4, b.zoom * 1.15);
+        applyTransform();
+        save();
+      };
+      document.getElementById('btn-zoom-out').onclick = () => {
+        const b = getBoard();
+        b.zoom = Math.max(0.28, b.zoom / 1.15);
+        applyTransform();
+        save();
+      };
+      document.getElementById('btn-zoom-reset').onclick = () => {
+        const b = getBoard();
+        b.zoom = 1;
+        b.panX = 115;
+        b.panY = 96;
+        applyTransform();
+        save();
+      };
+
+      window.addEventListener('keydown', (e) => {
+        const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) || document.activeElement.isContentEditable;
+        if (e.key === 'Escape') {
+          if (startMenu.classList.contains('open')) closeStartMenu();
+          setLineMode(false);
+          document.getElementById('sticker-popover').classList.remove('open');
+        }
+        if (e.key === ' ' && !typing) { spaceHeld = true; viewport.classList.add('pan-cursor'); }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !typing) { e.preventDefault(); undo(); }
+        if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z')) && !typing) { e.preventDefault(); redo(); }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !startMenu.classList.contains('open') && (selectedIds.size > 0 || selectedLineId)) {
+          deleteSelected();
+        }
+        if (!typing && !startMenu.classList.contains('open')) {
+          if (e.key.toLowerCase() === 'l') setLineMode(!lineMode);
+          if (e.key.toLowerCase() === 'v') setLineMode(false);
+          if (e.key.toLowerCase() === 'x') {
+            workspace.crosshair = workspace.crosshair === false ? true : false;
+            save();
+            applyCrosshairState();
+            toast(workspace.crosshair ? 'Crosshair Cursor ON' : 'Crosshair Cursor OFF');
+          }
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === ' ') { spaceHeld = false; viewport.classList.remove('pan-cursor'); }
+      });
+
+      // Boot: render board behind, show Start Menu on launch
+      render();
+      renderStartMenu();
+    })();
+  </script>
+</body>
+</html>
